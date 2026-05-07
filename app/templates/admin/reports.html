@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% block title %}Reports — Admin{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1 class="page-title">Interview Reports</h1>
+  <p class="page-subtitle">All completed interviews and candidate performance.</p>
+</div>
+
+<!-- Filters -->
+<div class="card-pro mb-4">
+  <div class="card-pro-body">
+    <form method="GET" class="row g-2 align-items-end">
+      <div class="col-md-6">
+        <label class="form-label fw-600" style="font-size:.8rem;">Search Candidate</label>
+        <div class="search-bar">
+          <i class="bi bi-search search-icon"></i>
+          <input type="text" name="q" class="form-control ps-4"
+                 placeholder="Name or email…" value="{{ search }}">
+        </div>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-600" style="font-size:.8rem;">Filter by Role</label>
+        <select name="role" class="form-select">
+          <option value="">All Roles</option>
+          {% for r in all_roles %}
+            <option value="{{ r }}" {% if role_filter == r %}selected{% endif %}>{{ r }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn-primary-pro flex-fill"><i class="bi bi-funnel"></i> Filter</button>
+        {% if search or role_filter %}
+        <a href="{{ url_for('admin.reports') }}" class="btn-outline-pro px-3"><i class="bi bi-x-lg"></i></a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card-pro">
+  <div class="card-pro-header">
+    <h2 class="card-pro-title"><i class="bi bi-bar-chart-fill me-2 text-primary"></i>
+      Reports <span class="badge bg-primary-subtle text-primary ms-2">{{ interviews|length }}</span>
+    </h2>
+  </div>
+
+  {% if interviews %}
+  <div class="table-responsive">
+    <table class="table-pro">
+      <thead>
+        <tr>
+          <th>Candidate</th>
+          <th>Role</th>
+          <th>Score</th>
+          <th>Grade</th>
+          <th>Completed</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for iv, user in interviews %}
+        <tr>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div class="user-avatar" style="width:30px;height:30px;font-size:.72rem;flex-shrink:0;">
+                {{ user.name[0]|upper }}
+              </div>
+              <div>
+                <div style="font-size:.85rem;font-weight:600;">{{ user.name }}</div>
+                <div style="font-size:.72rem;color:var(--text-muted);">{{ user.email }}</div>
+              </div>
+            </div>
+          </td>
+          <td style="font-size:.82rem;">{{ iv.job_role }}</td>
+          <td>
+            <span class="score-pill {% if iv.percentage >= 70 %}high{% elif iv.percentage >= 50 %}medium{% else %}low{% endif %}">
+              {{ iv.percentage }}%
+            </span>
+          </td>
+          <td>
+            <span class="fw-800 {% if iv.percentage >= 70 %}text-success{% elif iv.percentage >= 50 %}text-warning{% else %}text-danger{% endif %}">
+              {{ iv.grade }}
+            </span>
+          </td>
+          <td style="font-size:.78rem;color:var(--text-muted);">{{ iv.completed_at | fmtdate }}</td>
+          <td>
+            <a href="{{ url_for('admin.report_detail', interview_id=iv.id) }}"
+               class="btn-outline-pro" style="padding:4px 10px;font-size:.75rem;">
+              Detail <i class="bi bi-arrow-right"></i>
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-icon"><i class="bi bi-bar-chart"></i></div>
+      <div class="empty-title">No reports found</div>
+      <div class="empty-desc">
+        {% if search or role_filter %}Try clearing your filters.{% else %}Completed interviews will appear here.{% endif %}
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

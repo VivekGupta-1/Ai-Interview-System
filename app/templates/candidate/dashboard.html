@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — InterviewAI Pro{% endblock %}
+{% block content %}
+
+<!-- Page header -->
+<div class="page-header d-flex align-items-center justify-content-between flex-wrap gap-3">
+  <div>
+    <h1 class="page-title">👋 Welcome, {{ session.user_name }}!</h1>
+    <p class="page-subtitle">Track your interview performance and start new sessions.</p>
+  </div>
+  <a href="{{ url_for('candidate.select_role') }}" class="btn-primary-pro">
+    <i class="bi bi-play-circle-fill"></i> Start New Interview
+  </a>
+</div>
+
+<!-- Stat cards -->
+{% set completed = interviews | selectattr('status', 'equalto', 'completed') | list %}
+{% set avg_pct   = (completed | map(attribute='percentage') | sum / completed|length) | round(1) if completed else 0 %}
+{% set best_pct  = completed | map(attribute='percentage') | max if completed else 0 %}
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="stat-icon blue"><i class="bi bi-camera-video-fill"></i></div>
+      <div class="stat-value" data-count="{{ interviews|length }}">{{ interviews|length }}</div>
+      <div class="stat-label">Total Interviews</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="stat-icon green"><i class="bi bi-check2-circle"></i></div>
+      <div class="stat-value" data-count="{{ completed|length }}">{{ completed|length }}</div>
+      <div class="stat-label">Completed</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="stat-icon amber"><i class="bi bi-graph-up-arrow"></i></div>
+      <div class="stat-value" data-count="{{ avg_pct }}" data-suffix="%">{{ avg_pct }}%</div>
+      <div class="stat-label">Avg Score</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="stat-icon purple"><i class="bi bi-trophy-fill"></i></div>
+      <div class="stat-value" data-count="{{ best_pct }}" data-suffix="%">{{ best_pct }}%</div>
+      <div class="stat-label">Best Score</div>
+    </div>
+  </div>
+</div>
+
+<!-- Interview history -->
+<div class="card-pro">
+  <div class="card-pro-header">
+    <h2 class="card-pro-title"><i class="bi bi-clock-history me-2 text-primary"></i>Interview History</h2>
+    {% if interviews %}
+      <a href="{{ url_for('candidate.select_role') }}" class="btn-primary-pro" style="padding:7px 14px;font-size:.8rem;">
+        <i class="bi bi-plus-lg"></i> New
+      </a>
+    {% endif %}
+  </div>
+
+  {% if interviews %}
+    <div class="table-responsive">
+      <table class="table-pro">
+        <thead>
+          <tr>
+            <th>Role</th>
+            <th>Date</th>
+            <th>Score</th>
+            <th>Grade</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for iv in interviews %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <div class="history-role-icon">
+                  {% if 'Python' in iv.job_role %}🐍
+                  {% elif 'Web' in iv.job_role %}🌐
+                  {% elif 'Data' in iv.job_role %}📊
+                  {% elif 'ML' in iv.job_role or 'AI' in iv.job_role %}🤖
+                  {% else %}💼{% endif %}
+                </div>
+                <strong style="font-size:.875rem;">{{ iv.job_role }}</strong>
+              </div>
+            </td>
+            <td style="color:var(--text-secondary);font-size:.82rem;">{{ iv.created_at | fmtdate }}</td>
+            <td>
+              {% if iv.status == 'completed' %}
+                <span class="score-pill {% if iv.percentage >= 70 %}high{% elif iv.percentage >= 50 %}medium{% else %}low{% endif %}">
+                  {{ iv.percentage }}%
+                </span>
+              {% else %}—{% endif %}
+            </td>
+            <td>
+              {% if iv.status == 'completed' %}
+                <span class="fw-700 {% if iv.percentage >= 70 %}text-success{% elif iv.percentage >= 50 %}text-warning{% else %}text-danger{% endif %}">
+                  {{ iv.grade }}
+                </span>
+              {% else %}—{% endif %}
+            </td>
+            <td>
+              {% if iv.status == 'completed' %}
+                <span class="badge bg-success-subtle text-success">Completed</span>
+              {% else %}
+                <span class="badge bg-warning-subtle text-warning">In Progress</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if iv.status == 'completed' %}
+                <a href="{{ url_for('candidate.interview_result', interview_id=iv.id) }}"
+                   class="btn-outline-pro" style="padding:5px 12px;font-size:.78rem;">
+                  View <i class="bi bi-arrow-right"></i>
+                </a>
+              {% else %}
+                <a href="{{ url_for('candidate.interview_question') }}"
+                   class="btn-primary-pro" style="padding:5px 12px;font-size:.78rem;">
+                  Resume <i class="bi bi-arrow-right"></i>
+                </a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-icon"><i class="bi bi-camera-video"></i></div>
+      <div class="empty-title">No interviews yet</div>
+      <div class="empty-desc mb-4">Start your first AI-powered mock interview and get instant feedback.</div>
+      <a href="{{ url_for('candidate.select_role') }}" class="btn-primary-pro">
+        <i class="bi bi-play-circle-fill"></i> Start First Interview
+      </a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

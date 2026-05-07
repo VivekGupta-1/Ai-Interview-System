@@ -1,0 +1,232 @@
+{% extends 'base.html' %}
+{% block title %}Interview Result — InterviewAI Pro{% endblock %}
+
+{% block extra_css %}
+<style>
+  .result-ring-svg { transform: rotate(-90deg); }
+  .ring-bg   { fill: none; stroke: rgba(255,255,255,.08); stroke-width: 12; }
+  .ring-fill { fill: none; stroke-width: 12; stroke-linecap: round;
+               transition: stroke-dashoffset 1.2s cubic-bezier(.4,0,.2,1); }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Hero result banner -->
+<div class="result-hero mb-4">
+  <div style="position:relative;z-index:1;">
+    <!-- Score ring -->
+    <div class="result-score-ring mb-3 mx-auto" style="width:140px;height:140px;">
+      <svg width="140" height="140" class="result-ring-svg">
+        <circle class="ring-bg" cx="70" cy="70" r="54"/>
+        <circle class="ring-fill" cx="70" cy="70" r="54"
+          id="ringFill"
+          stroke="{% if interview.percentage >= 70 %}#10b981{% elif interview.percentage >= 50 %}#f59e0b{% else %}#ef4444{% endif %}"
+          stroke-dasharray="339.29"
+          stroke-dashoffset="339.29"/>
+      </svg>
+      <div class="result-score-number">
+        <div class="result-pct" id="scoreNum">0%</div>
+        <div class="result-grade">{{ interview.grade }}</div>
+      </div>
+    </div>
+
+    <h1 style="font-size:1.5rem;font-weight:800;color:#fff;margin-bottom:6px;">
+      {% if interview.percentage >= 80 %}🌟 Excellent Performance!
+      {% elif interview.percentage >= 60 %}👍 Good Performance!
+      {% elif interview.percentage >= 40 %}📚 Average Performance
+      {% else %}⚠️ Needs Improvement
+      {% endif %}
+    </h1>
+    <p style="color:rgba(255,255,255,.5);font-size:.9rem;margin-bottom:20px;">
+      {{ interview.job_role }} · {{ interview.completed_at | fmtdate }}
+    </p>
+
+    <!-- Quick stats -->
+    <div class="d-flex justify-content-center gap-4 flex-wrap">
+      <div style="text-align:center;">
+        <div style="font-size:1.4rem;font-weight:800;color:#fff;">{{ interview.total_score | round(1) }}</div>
+        <div style="font-size:.72rem;color:rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:.06em;">Total Score</div>
+      </div>
+      <div style="width:1px;background:rgba(255,255,255,.1);"></div>
+      <div style="text-align:center;">
+        <div style="font-size:1.4rem;font-weight:800;color:#fff;">{{ enriched|length }}</div>
+        <div style="font-size:.72rem;color:rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:.06em;">Questions</div>
+      </div>
+      <div style="width:1px;background:rgba(255,255,255,.1);"></div>
+      <div style="text-align:center;">
+        <div style="font-size:1.4rem;font-weight:800;color:#fff;">
+          {{ enriched | selectattr('answer.score', 'ge', 7) | list | length }}
+        </div>
+        <div style="font-size:.72rem;color:rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:.06em;">Strong Answers</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+
+  <!-- Feedback & charts -->
+  <div class="col-lg-4">
+
+    <!-- AI feedback -->
+    <div class="card-pro mb-4">
+      <div class="card-pro-header">
+        <h2 class="card-pro-title"><i class="bi bi-cpu me-2 text-primary"></i>AI Feedback</h2>
+      </div>
+      <div class="card-pro-body">
+        <p style="font-size:.875rem;line-height:1.7;color:var(--text-secondary);white-space:pre-line;">{{ interview.feedback }}</p>
+      </div>
+    </div>
+
+    <!-- Score distribution chart -->
+    <div class="card-pro mb-4">
+      <div class="card-pro-header">
+        <h2 class="card-pro-title"><i class="bi bi-bar-chart me-2 text-primary"></i>Score Distribution</h2>
+      </div>
+      <div class="card-pro-body">
+        <div style="height:180px;"><canvas id="scoreChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Action buttons -->
+    <div class="d-flex flex-column gap-2">
+      <a href="{{ url_for('candidate.select_role') }}" class="btn-primary-pro justify-content-center">
+        <i class="bi bi-play-circle-fill"></i> Try Another Role
+      </a>
+      <a href="{{ url_for('candidate.dashboard') }}" class="btn-outline-pro justify-content-center">
+        <i class="bi bi-house"></i> Back to Dashboard
+      </a>
+      <button onclick="window.print()" class="btn-outline-pro justify-content-center">
+        <i class="bi bi-printer"></i> Print Report
+      </button>
+    </div>
+  </div>
+
+  <!-- Q&A breakdown -->
+  <div class="col-lg-8">
+    <div class="card-pro">
+      <div class="card-pro-header">
+        <h2 class="card-pro-title"><i class="bi bi-list-check me-2 text-primary"></i>Answer Breakdown</h2>
+        <span class="info-chip">{{ enriched|length }} questions</span>
+      </div>
+      <div class="card-pro-body p-3">
+        {% for item in enriched %}
+        {% set a = item.answer %}
+        {% set q = item.question %}
+        <div class="answer-review-card">
+          <div class="answer-review-header" onclick="toggleAnswer({{ loop.index }})">
+            <div class="d-flex align-items-center gap-3 flex-1 min-w-0">
+              <div class="fw-700" style="font-size:.78rem;color:var(--text-muted);flex-shrink:0;">Q{{ loop.index }}</div>
+              <div style="font-size:.875rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                {{ q.question_text }}
+              </div>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-shrink-0">
+              <span class="diff-badge diff-{{ q.difficulty }}">{{ q.difficulty }}</span>
+              <span class="score-pill {% if a.score >= 7 %}high{% elif a.score >= 4 %}medium{% else %}low{% endif %}">
+                {{ a.score }}/10
+              </span>
+              <i class="bi bi-chevron-down" id="chevron-{{ loop.index }}" style="color:var(--text-muted);transition:transform .2s;"></i>
+            </div>
+          </div>
+
+          <div class="answer-review-body" id="body-{{ loop.index }}" style="display:none;">
+            <!-- Score bar -->
+            <div class="score-bar-wrap">
+              <div class="score-bar-label">
+                <span>Score</span>
+                <span>{{ a.score }}/10 · {{ (a.similarity * 100)|round(1) }}% similarity</span>
+              </div>
+              <div class="score-bar">
+                <div class="score-bar-fill {% if a.score >= 7 %}high{% elif a.score >= 4 %}medium{% else %}low{% endif %}"
+                     style="width:{{ (a.score / 10 * 100)|round }}%"></div>
+              </div>
+            </div>
+
+            <!-- Your answer -->
+            <div class="mb-3">
+              <div style="font-size:.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;">
+                <i class="bi bi-person-fill me-1"></i> Your Answer
+                {% if a.input_mode == 'voice' %}<span class="info-chip ms-2" style="font-size:.65rem;"><i class="bi bi-mic-fill"></i> Voice</span>{% endif %}
+              </div>
+              <div style="background:#f8fafc;border-radius:8px;padding:12px;font-size:.85rem;line-height:1.6;border:1px solid var(--border);">
+                {% if a.answer_text %}{{ a.answer_text }}{% else %}<em style="color:var(--text-muted);">No answer provided</em>{% endif %}
+              </div>
+            </div>
+
+            <!-- Model answer -->
+            <div>
+              <div style="font-size:.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;">
+                <i class="bi bi-cpu me-1"></i> Model Answer
+              </div>
+              <div style="background:rgba(16,185,129,.04);border-radius:8px;padding:12px;font-size:.85rem;line-height:1.6;border:1px solid rgba(16,185,129,.15);color:var(--text-secondary);">
+                {{ q.model_answer }}
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ── Score ring animation ─────────────────────────────────────── //
+const pct = {{ interview.percentage }};
+const circumference = 339.29;
+const ring = document.getElementById('ringFill');
+const scoreNum = document.getElementById('scoreNum');
+
+setTimeout(() => {
+  ring.style.strokeDashoffset = circumference - (circumference * pct / 100);
+  let cur = 0;
+  const interval = setInterval(() => {
+    cur = Math.min(cur + 1, pct);
+    scoreNum.textContent = cur + '%';
+    if (cur >= pct) clearInterval(interval);
+  }, 1200 / pct);
+}, 300);
+
+// ── Toggle answer accordion ───────────────────────────────────── //
+function toggleAnswer(idx) {
+  const body    = document.getElementById('body-' + idx);
+  const chevron = document.getElementById('chevron-' + idx);
+  const open = body.style.display !== 'none';
+  body.style.display = open ? 'none' : 'block';
+  chevron.style.transform = open ? '' : 'rotate(180deg)';
+}
+
+// ── Score distribution bar chart ──────────────────────────────── //
+const scores = [{% for item in enriched %}{{ item.answer.score }},{% endfor %}];
+const labels = scores.map((_, i) => 'Q' + (i + 1));
+
+new Chart(document.getElementById('scoreChart'), {
+  type: 'bar',
+  data: {
+    labels,
+    datasets: [{
+      data: scores,
+      backgroundColor: scores.map(s =>
+        s >= 7 ? 'rgba(16,185,129,.8)' :
+        s >= 4 ? 'rgba(245,158,11,.8)' : 'rgba(239,68,68,.8)'
+      ),
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { beginAtZero: true, max: 10, ticks: { font: { size: 10 } }, grid: { color: '#f1f5f9' } },
+      x: { ticks: { font: { size: 10 } }, grid: { display: false } }
+    }
+  }
+});
+</script>
+{% endblock %}

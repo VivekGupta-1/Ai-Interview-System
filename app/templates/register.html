@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}Register — InterviewAI Pro{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+
+  <!-- Left hero -->
+  <div class="auth-left">
+    <div class="auth-hero-badge">
+      <i class="bi bi-stars"></i> Start for Free
+    </div>
+    <h1 class="auth-hero-title">
+      Your interview<br>journey starts<br><span>here</span>
+    </h1>
+    <p class="auth-hero-desc">
+      Join thousands of candidates who prepare smarter with AI-powered mock interviews. Get instant scores, detailed feedback, and track improvement over time.
+    </p>
+    <ul class="auth-features">
+      <li><i class="bi bi-check-circle-fill"></i> Free to use, no credit card</li>
+      <li><i class="bi bi-check-circle-fill"></i> Python, Web Dev, Data roles & more</li>
+      <li><i class="bi bi-check-circle-fill"></i> Speech recognition support</li>
+      <li><i class="bi bi-check-circle-fill"></i> Instant AI evaluation</li>
+      <li><i class="bi bi-check-circle-fill"></i> Detailed score breakdown</li>
+    </ul>
+  </div>
+
+  <!-- Right form -->
+  <div class="auth-right">
+    <div class="auth-card">
+      <div class="text-center mb-4">
+        <div class="brand-icon mx-auto mb-3" style="width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#2563eb,#06b6d4);display:flex;align-items:center;justify-content:center;color:white;font-size:1.3rem;">
+          <i class="bi bi-person-plus-fill"></i>
+        </div>
+        <div class="auth-card-title">Create account</div>
+        <div class="auth-card-sub">Join InterviewAI Pro today</div>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for cat, msg in messages %}
+            <div class="alert alert-{{ cat }} py-2 mb-3" style="border-radius:8px;font-size:.85rem;">
+              <i class="bi bi-exclamation-circle me-2"></i>{{ msg }}
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('auth.register') }}">
+        <div class="mb-3">
+          <label class="form-label-pro">Full Name</label>
+          <input type="text" name="name" class="form-control-pro"
+                 placeholder="Rahul Sharma" required autocomplete="name">
+        </div>
+        <div class="mb-3">
+          <label class="form-label-pro">Email Address</label>
+          <input type="email" name="email" class="form-control-pro"
+                 placeholder="you@example.com" required autocomplete="email">
+        </div>
+        <div class="mb-3">
+          <label class="form-label-pro">Password</label>
+          <input type="password" name="password" id="pw" class="form-control-pro"
+                 placeholder="Min. 6 characters" required autocomplete="new-password">
+        </div>
+        <div class="mb-4">
+          <label class="form-label-pro">Confirm Password</label>
+          <input type="password" name="confirm_password" id="pw2" class="form-control-pro"
+                 placeholder="Repeat password" required autocomplete="new-password">
+          <div id="pwMatch" style="font-size:.75rem;margin-top:5px;"></div>
+        </div>
+        <button type="submit" class="btn-auth">
+          Create Account <i class="bi bi-arrow-right ms-1"></i>
+        </button>
+      </form>
+
+      <p class="text-center mt-4 mb-0" style="color:rgba(255,255,255,.4);font-size:.875rem;">
+        Already have an account?
+        <a href="{{ url_for('auth.login') }}" class="auth-link">Sign in</a>
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+const pw  = document.getElementById('pw');
+const pw2 = document.getElementById('pw2');
+const msg = document.getElementById('pwMatch');
+
+pw2.addEventListener('input', () => {
+  if (!pw2.value) { msg.textContent = ''; return; }
+  if (pw.value === pw2.value) {
+    msg.style.color = '#10b981';
+    msg.textContent = '✓ Passwords match';
+  } else {
+    msg.style.color = '#ef4444';
+    msg.textContent = '✗ Passwords do not match';
+  }
+});
+</script>
+{% endblock %}

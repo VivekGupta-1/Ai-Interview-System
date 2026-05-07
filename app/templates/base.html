@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}InterviewAI Pro{% endblock %}</title>
+
+  <!-- Bootstrap 5.3 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+{% if session.user_id %}
+<!-- ── Sidebar ──────────────────────────────────────────────────────── -->
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">
+      <i class="bi bi-cpu-fill"></i>
+    </div>
+    <div class="brand-text">
+      <span class="brand-name">InterviewAI</span>
+      <span class="brand-sub">Pro Platform</span>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    {% if session.user_role == 'admin' %}
+      <div class="nav-section-label">Administration</div>
+      <a href="{{ url_for('admin.dashboard') }}" class="nav-item {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">
+        <i class="bi bi-grid-1x2-fill"></i><span>Dashboard</span>
+      </a>
+      <a href="{{ url_for('admin.questions') }}" class="nav-item {% if request.endpoint == 'admin.questions' %}active{% endif %}">
+        <i class="bi bi-patch-question-fill"></i><span>Questions</span>
+      </a>
+      <a href="{{ url_for('admin.users') }}" class="nav-item {% if request.endpoint == 'admin.users' %}active{% endif %}">
+        <i class="bi bi-people-fill"></i><span>Candidates</span>
+      </a>
+      <a href="{{ url_for('admin.reports') }}" class="nav-item {% if request.endpoint == 'admin.reports' %}active{% endif %}">
+        <i class="bi bi-bar-chart-fill"></i><span>Reports</span>
+      </a>
+    {% else %}
+      <div class="nav-section-label">Candidate</div>
+      <a href="{{ url_for('candidate.dashboard') }}" class="nav-item {% if request.endpoint == 'candidate.dashboard' %}active{% endif %}">
+        <i class="bi bi-house-fill"></i><span>Dashboard</span>
+      </a>
+      <a href="{{ url_for('candidate.select_role') }}" class="nav-item {% if request.endpoint == 'candidate.select_role' %}active{% endif %}">
+        <i class="bi bi-play-circle-fill"></i><span>New Interview</span>
+      </a>
+    {% endif %}
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="user-pill">
+      <div class="user-avatar">{{ session.user_name[0]|upper }}</div>
+      <div class="user-info">
+        <div class="user-name">{{ session.user_name }}</div>
+        <div class="user-badge badge-{{ session.user_role }}">{{ session.user_role }}</div>
+      </div>
+    </div>
+    <a href="{{ url_for('auth.logout') }}" class="btn-logout" title="Logout">
+      <i class="bi bi-box-arrow-right"></i>
+    </a>
+  </div>
+</div>
+
+<!-- ── Top bar (mobile) ─────────────────────────────────────────────── -->
+<div class="topbar d-lg-none">
+  <button class="btn-sidebar-toggle" id="sidebarToggle">
+    <i class="bi bi-list"></i>
+  </button>
+  <span class="topbar-brand">InterviewAI Pro</span>
+  <a href="{{ url_for('auth.logout') }}" class="btn-icon"><i class="bi bi-box-arrow-right"></i></a>
+</div>
+<div class="sidebar-overlay d-lg-none" id="sidebarOverlay"></div>
+
+<!-- ── Main content ─────────────────────────────────────────────────── -->
+<main class="main-content">
+{% else %}
+<main class="main-content auth-main">
+{% endif %}
+
+  <!-- Flash messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-stack">
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-{% if category == 'success' %}check-circle{% elif category == 'danger' %}exclamation-circle{% elif category == 'warning' %}exclamation-triangle{% else %}info-circle{% endif %}-fill me-2"></i>
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+</main>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Chart.js (loaded on demand) -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<!-- Custom JS -->
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

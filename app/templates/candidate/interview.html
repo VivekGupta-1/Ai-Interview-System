@@ -1,0 +1,222 @@
+{% extends 'base.html' %}
+{% block title %}Question {{ current }} of {{ total }} — InterviewAI Pro{% endblock %}
+
+{% block extra_css %}
+<style>
+  .main-content { padding: 24px; }
+  .interview-wrap { max-width: 800px; margin: 0 auto; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="interview-wrap">
+
+  <!-- Top bar: progress + timer -->
+  <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+    <div class="d-flex align-items-center gap-3">
+      <span style="font-size:.82rem;font-weight:600;color:var(--text-secondary);">
+        {{ interview.job_role }}
+      </span>
+      <span class="diff-badge diff-{{ question.difficulty }}">{{ question.difficulty }}</span>
+    </div>
+    <div class="interview-timer" id="timerDisplay">
+      <i class="bi bi-clock"></i> <span id="timerVal">--:--</span>
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <div style="flex:1;">
+      <div class="interview-progress-bar">
+        <div class="interview-progress-fill" style="width:{{ ((current - 1) / total * 100) | round }}%"></div>
+      </div>
+    </div>
+    <span style="font-size:.78rem;font-weight:700;color:var(--text-muted);white-space:nowrap;">
+      {{ current }} / {{ total }}
+    </span>
+  </div>
+
+  <!-- Question card -->
+  <div class="question-card">
+    <div class="q-number">
+      <i class="bi bi-patch-question-fill"></i> Question {{ current }}
+    </div>
+    <div class="question-text">{{ question.question_text }}</div>
+
+    <!-- Voice bar -->
+    <div class="voice-bar">
+      <button type="button" id="btnVoice" class="btn-voice" onclick="toggleVoice()">
+        <i class="bi bi-mic-fill" id="voiceIcon"></i>
+        <span id="voiceLabel">Speak Answer</span>
+      </button>
+      <button type="button" class="btn-voice btn-voice-read" onclick="readQuestion()">
+        <i class="bi bi-volume-up-fill"></i> Read Aloud
+      </button>
+      <span class="voice-status" id="voiceStatus">Voice input ready</span>
+      <div class="voice-mode-toggle">
+        <span style="font-size:.72rem;color:var(--text-muted);">
+          <i class="bi bi-info-circle me-1"></i>Chrome recommended for voice
+        </span>
+      </div>
+    </div>
+
+    <!-- Answer form -->
+    <form method="POST" action="{{ url_for('candidate.interview_question') }}"
+          id="answerForm" data-loading="true">
+      <input type="hidden" name="input_mode" id="inputMode" value="text">
+
+      <textarea
+        name="answer"
+        id="answerTextarea"
+        class="answer-textarea"
+        placeholder="Type your answer here, or click 🎤 Speak Answer to use voice input…"
+        rows="8"
+        required
+        minlength="10"
+      ></textarea>
+
+      <div class="d-flex justify-content-between align-items-center mt-2 mb-4">
+        <div class="word-count wc-bad" id="wordCount">0 words</div>
+        <span style="font-size:.75rem;color:var(--text-muted);">
+          <i class="bi bi-lightbulb me-1"></i>Aim for 30+ words for a good score
+        </span>
+      </div>
+
+      <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <div style="font-size:.8rem;color:var(--text-secondary);">
+          {% if current < total %}
+            Next: Question {{ current + 1 }} →
+          {% else %}
+            <span class="text-warning fw-600">
+              <i class="bi bi-flag-fill me-1"></i>Last question — submit to finish
+            </span>
+          {% endif %}
+        </div>
+        <button type="submit" class="btn-primary-pro" id="submitBtn">
+          {% if current < total %}
+            Next Question <i class="bi bi-arrow-right"></i>
+          {% else %}
+            Submit Interview <i class="bi bi-check-lg"></i>
+          {% endif %}
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <div class="text-center mt-3">
+    <span class="info-chip">
+      <i class="bi bi-cpu"></i> Evaluated by NLP AI — TF-IDF Cosine Similarity
+    </span>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ── Word counter ─────────────────────────────────────────────── //
+const textarea  = document.getElementById('answerTextarea');
+const wordCount = document.getElementById('wordCount');
+const inputMode = document.getElementById('inputMode');
+
+textarea.addEventListener('input', updateWordCount);
+
+function updateWordCount() {
+  const words = textarea.value.trim().split(/\s+/).filter(w => w.length > 0);
+  const n = textarea.value.trim() ? words.length : 0;
+  wordCount.textContent = n + ' word' + (n !== 1 ? 's' : '');
+  wordCount.className = 'word-count ' + (n >= 30 ? 'wc-good' : n >= 10 ? 'wc-warn' : 'wc-bad');
+}
+
+// ── Interview Timer (15 min) ──────────────────────────────────── //
+let timeLeft = 15 * 60;
+const timerVal = document.getElementById('timerVal');
+const timerDisplay = document.getElementById('timerDisplay');
+
+function tick() {
+  const m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+  const s = (timeLeft % 60).toString().padStart(2, '0');
+  timerVal.textContent = m + ':' + s;
+  if (timeLeft <= 120) {
+    timerDisplay.style.background = 'rgba(239,68,68,.15)';
+    timerDisplay.style.color = 'var(--danger)';
+  }
+  if (timeLeft <= 0) {
+    document.getElementById('answerForm').submit();
+    return;
+  }
+  timeLeft--;
+  setTimeout(tick, 1000);
+}
+tick();
+
+// ── Voice Input (Web Speech API) ─────────────────────────────── //
+let recognition = null;
+let recognising = false;
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+function toggleVoice() {
+  if (!SpeechRecognition) {
+    setStatus('⚠️ Voice not supported. Use Chrome/Edge.');
+    return;
+  }
+  if (recognising) { recognition.stop(); return; }
+
+  recognition = new SpeechRecognition();
+  recognition.lang = 'en-US';
+  recognition.interimResults = true;
+  recognition.continuous = false;
+
+  recognition.onstart = () => {
+    recognising = true;
+    document.getElementById('voiceIcon').className = 'bi bi-stop-circle-fill';
+    document.getElementById('voiceLabel').textContent = 'Stop Recording';
+    document.getElementById('btnVoice').classList.add('recording');
+    inputMode.value = 'voice';
+    setStatus('🔴 Listening… speak now');
+  };
+
+  let finalTranscript = '';
+  recognition.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) finalTranscript += t + ' ';
+      else interim = t;
+    }
+    if (finalTranscript) {
+      textarea.value = (textarea.value ? textarea.value + ' ' : '') + finalTranscript.trim();
+      finalTranscript = '';
+      updateWordCount();
+    }
+    setStatus(interim ? '…' + interim : '✅ Transcribed');
+  };
+
+  recognition.onerror = e => setStatus('⚠️ Error: ' + e.error);
+  recognition.onend = () => {
+    recognising = false;
+    document.getElementById('voiceIcon').className = 'bi bi-mic-fill';
+    document.getElementById('voiceLabel').textContent = 'Speak Answer';
+    document.getElementById('btnVoice').classList.remove('recording');
+    setStatus('Voice input ready');
+  };
+
+  recognition.start();
+}
+
+// ── Text-to-Speech ────────────────────────────────────────────── //
+function readQuestion() {
+  const qText = {{ question.question_text | tojson }};
+  if (!window.speechSynthesis) { setStatus('⚠️ TTS not supported.'); return; }
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(qText);
+  u.lang = 'en-US'; u.rate = 0.88;
+  u.onstart = () => setStatus('🔊 Reading question…');
+  u.onend   = () => setStatus('Voice input ready');
+  window.speechSynthesis.speak(u);
+}
+
+function setStatus(msg) {
+  document.getElementById('voiceStatus').textContent = msg;
+}
+</script>
+{% endblock %}

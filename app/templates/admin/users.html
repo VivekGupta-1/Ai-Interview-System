@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block title %}Candidates — Admin{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1 class="page-title">Candidates</h1>
+  <p class="page-subtitle">All registered candidates and their interview activity.</p>
+</div>
+
+<!-- Search -->
+<div class="card-pro mb-4">
+  <div class="card-pro-body">
+    <form method="GET" class="d-flex gap-2">
+      <div class="search-bar flex-fill">
+        <i class="bi bi-search search-icon"></i>
+        <input type="text" name="q" class="form-control ps-4"
+               placeholder="Search by name or email…" value="{{ search }}">
+      </div>
+      <button type="submit" class="btn-primary-pro"><i class="bi bi-search"></i> Search</button>
+      {% if search %}
+      <a href="{{ url_for('admin.users') }}" class="btn-outline-pro"><i class="bi bi-x-lg"></i></a>
+      {% endif %}
+    </form>
+  </div>
+</div>
+
+<div class="card-pro">
+  <div class="card-pro-header">
+    <h2 class="card-pro-title"><i class="bi bi-people-fill me-2 text-primary"></i>
+      Candidates <span class="badge bg-primary-subtle text-primary ms-2">{{ users|length }}</span>
+    </h2>
+  </div>
+
+  {% if users %}
+  <div class="table-responsive">
+    <table class="table-pro">
+      <thead>
+        <tr>
+          <th>Candidate</th>
+          <th>Email</th>
+          <th>Interviews</th>
+          <th>Avg Score</th>
+          <th>Joined</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div class="user-avatar" style="width:32px;height:32px;font-size:.78rem;flex-shrink:0;">
+                {{ u.name[0]|upper }}
+              </div>
+              <div style="font-size:.875rem;font-weight:600;">{{ u.name }}</div>
+            </div>
+          </td>
+          <td style="font-size:.82rem;color:var(--text-secondary);">{{ u.email }}</td>
+          <td>
+            <span class="badge bg-info-subtle text-info fw-600">{{ u.interview_count }}</span>
+          </td>
+          <td>
+            {% if u.interview_count > 0 %}
+            <span class="score-pill {% if u.avg_score >= 70 %}high{% elif u.avg_score >= 50 %}medium{% else %}low{% endif %}">
+              {{ u.avg_score }}%
+            </span>
+            {% else %}
+            <span style="color:var(--text-muted);font-size:.82rem;">No data</span>
+            {% endif %}
+          </td>
+          <td style="font-size:.78rem;color:var(--text-muted);">{{ u.created_at | fmtdate }}</td>
+          <td>
+            <a href="{{ url_for('admin.reports') }}?q={{ u.name }}"
+               class="btn-outline-pro" style="padding:4px 10px;font-size:.75rem;">
+              Reports <i class="bi bi-arrow-right"></i>
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-icon"><i class="bi bi-people"></i></div>
+      <div class="empty-title">No candidates found</div>
+      <div class="empty-desc">
+        {% if search %}No results for "{{ search }}". {% endif %}
+        Candidates will appear here after they register.
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

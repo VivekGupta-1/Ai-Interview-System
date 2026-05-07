@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+{% block title %}Report #{{ interview.id }} — Admin{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div class="d-flex align-items-center gap-3">
+    <a href="{{ url_for('admin.reports') }}" class="btn-outline-pro" style="padding:6px 12px;font-size:.8rem;">
+      <i class="bi bi-arrow-left"></i> Back
+    </a>
+    <div>
+      <h1 class="page-title">Report #{{ interview.id }}</h1>
+      <p class="page-subtitle">{{ interview.job_role }} · {{ interview.completed_at | fmtdate }}</p>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+
+  <!-- Left: candidate info + score -->
+  <div class="col-lg-4">
+
+    <!-- Candidate card -->
+    <div class="card-pro mb-4">
+      <div class="card-pro-body text-center">
+        <div class="user-avatar mx-auto mb-3" style="width:60px;height:60px;font-size:1.4rem;">
+          {{ user.name[0]|upper }}
+        </div>
+        <div style="font-size:1rem;font-weight:700;">{{ user.name }}</div>
+        <div style="font-size:.82rem;color:var(--text-muted);margin-bottom:16px;">{{ user.email }}</div>
+        <div class="d-flex justify-content-center gap-3">
+          <div style="text-align:center;">
+            <div style="font-size:1.3rem;font-weight:800;color:{% if interview.percentage >= 70 %}var(--success){% elif interview.percentage >= 50 %}var(--warning){% else %}var(--danger){% endif %};">
+              {{ interview.percentage }}%
+            </div>
+            <div style="font-size:.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;">Score</div>
+          </div>
+          <div style="width:1px;background:var(--border);"></div>
+          <div style="text-align:center;">
+            <div style="font-size:1.3rem;font-weight:800;">{{ interview.grade }}</div>
+            <div style="font-size:.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;">Grade</div>
+          </div>
+          <div style="width:1px;background:var(--border);"></div>
+          <div style="text-align:center;">
+            <div style="font-size:1.3rem;font-weight:800;">{{ enriched|length }}</div>
+            <div style="font-size:.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;">Questions</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI Feedback -->
+    <div class="card-pro mb-4">
+      <div class="card-pro-header">
+        <h2 class="card-pro-title"><i class="bi bi-cpu me-2 text-primary"></i>AI Feedback</h2>
+      </div>
+      <div class="card-pro-body">
+        <p style="font-size:.875rem;line-height:1.7;color:var(--text-secondary);white-space:pre-line;">{{ interview.feedback }}</p>
+      </div>
+    </div>
+
+    <!-- Score chart -->
+    <div class="card-pro">
+      <div class="card-pro-header">
+        <h2 class="card-pro-title"><i class="bi bi-bar-chart me-2 text-primary"></i>Per-Question Scores</h2>
+      </div>
+      <div class="card-pro-body">
+        <div style="height:200px;"><canvas id="scoreChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Q&A breakdown -->
+  <div class="col-lg-8">
+    <div class="card-pro">
+      <div class="card-pro-header">
+        <h2 class="card-pro-title"><i class="bi bi-list-check me-2 text-primary"></i>Answer Breakdown</h2>
+      </div>
+      <div class="card-pro-body p-3">
+        {% for item in enriched %}
+        {% set a = item.answer %}
+        {% set q = item.question %}
+        <div class="answer-review-card">
+          <div class="answer-review-header" onclick="toggleAnswer({{ loop.index }})">
+            <div class="d-flex align-items-center gap-3 flex-1 min-w-0">
+              <div class="fw-700" style="font-size:.78rem;color:var(--text-muted);flex-shrink:0;">Q{{ loop.index }}</div>
+              <div style="font-size:.875rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                {{ q.question_text }}
+              </div>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-shrink-0">
+              <span class="diff-badge diff-{{ q.difficulty }}">{{ q.difficulty }}</span>
+              <span class="score-pill {% if a.score >= 7 %}high{% elif a.score >= 4 %}medium{% else %}low{% endif %}">
+                {{ a.score }}/10
+              </span>
+              <i class="bi bi-chevron-down" id="chevron-{{ loop.index }}" style="color:var(--text-muted);transition:transform .2s;"></i>
+            </div>
+          </div>
+          <div class="answer-review-body" id="body-{{ loop.index }}" style="display:none;">
+            <div class="score-bar-wrap">
+              <div class="score-bar-label">
+                <span>Similarity score</span>
+                <span>{{ (a.similarity * 100)|round(1) }}%</span>
+              </div>
+              <div class="score-bar">
+                <div class="score-bar-fill {% if a.score >= 7 %}high{% elif a.score >= 4 %}medium{% else %}low{% endif %}"
+                     style="width:{{ (a.score / 10 * 100)|round }}%"></div>
+              </div>
+            </div>
+            <div class="mb-3">
+              <div style="font-size:.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;">
+                Candidate Answer
+                {% if a.input_mode == 'voice' %}<span class="info-chip ms-2" style="font-size:.65rem;"><i class="bi bi-mic-fill"></i> Voice</span>{% endif %}
+              </div>
+              <div style="background:#f8fafc;border-radius:8px;padding:12px;font-size:.85rem;line-height:1.6;border:1px solid var(--border);">
+                {% if a.answer_text %}{{ a.answer_text }}{% else %}<em style="color:var(--text-muted);">No answer</em>{% endif %}
+              </div>
+            </div>
+            <div>
+              <div style="font-size:.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;">Model Answer</div>
+              <div style="background:rgba(16,185,129,.04);border-radius:8px;padding:12px;font-size:.85rem;line-height:1.6;border:1px solid rgba(16,185,129,.15);color:var(--text-secondary);">
+                {{ q.model_answer }}
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleAnswer(idx) {
+  const body = document.getElementById('body-' + idx);
+  const chevron = document.getElementById('chevron-' + idx);
+  const open = body.style.display !== 'none';
+  body.style.display = open ? 'none' : 'block';
+  chevron.style.transform = open ? '' : 'rotate(180deg)';
+}
+
+const scores = [{% for item in enriched %}{{ item.answer.score }},{% endfor %}];
+new Chart(document.getElementById('scoreChart'), {
+  type: 'bar',
+  data: {
+    labels: scores.map((_, i) => 'Q' + (i+1)),
+    datasets: [{
+      data: scores,
+      backgroundColor: scores.map(s =>
+        s >= 7 ? 'rgba(16,185,129,.8)' : s >= 4 ? 'rgba(245,158,11,.8)' : 'rgba(239,68,68,.8)'
+      ),
+      borderRadius: 5,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { beginAtZero: true, max: 10, ticks: { font: { size: 10 } }, grid: { color: '#f1f5f9' } },
+      x: { ticks: { font: { size: 10 } }, grid: { display: false } }
+    }
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}Login — InterviewAI Pro{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+
+  <!-- Left hero panel -->
+  <div class="auth-left">
+    <div class="auth-hero-badge">
+      <i class="bi bi-cpu-fill"></i> AI-Powered Interviews
+    </div>
+    <h1 class="auth-hero-title">
+      Ace your next<br><span>technical interview</span><br>with AI
+    </h1>
+    <p class="auth-hero-desc">
+      Practice role-specific questions, get instant AI feedback, and track your progress with our smart interview simulation platform.
+    </p>
+    <ul class="auth-features">
+      <li><i class="bi bi-check-circle-fill"></i> Voice & text answer modes</li>
+      <li><i class="bi bi-check-circle-fill"></i> NLP-powered scoring engine</li>
+      <li><i class="bi bi-check-circle-fill"></i> Detailed performance analytics</li>
+      <li><i class="bi bi-check-circle-fill"></i> Multiple job roles supported</li>
+      <li><i class="bi bi-check-circle-fill"></i> Instant results & feedback</li>
+    </ul>
+  </div>
+
+  <!-- Right form panel -->
+  <div class="auth-right">
+    <div class="auth-card">
+      <div class="text-center mb-4">
+        <div class="brand-icon mx-auto mb-3" style="width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#2563eb,#06b6d4);display:flex;align-items:center;justify-content:center;color:white;font-size:1.3rem;">
+          <i class="bi bi-cpu-fill"></i>
+        </div>
+        <div class="auth-card-title">Welcome back</div>
+        <div class="auth-card-sub">Sign in to your account</div>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for cat, msg in messages %}
+            <div class="alert alert-{{ cat }} py-2 mb-3" style="border-radius:8px;font-size:.85rem;">
+              <i class="bi bi-exclamation-circle me-2"></i>{{ msg }}
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('auth.login') }}">
+        <div class="mb-3">
+          <label class="form-label-pro">Email Address</label>
+          <input type="email" name="email" class="form-control-pro"
+                 placeholder="you@example.com" required autocomplete="email">
+        </div>
+        <div class="mb-4">
+          <label class="form-label-pro">Password</label>
+          <input type="password" name="password" class="form-control-pro"
+                 placeholder="••••••••" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn-auth">
+          Sign In <i class="bi bi-arrow-right ms-1"></i>
+        </button>
+      </form>
+
+      <div class="auth-divider mt-4">or</div>
+
+      <p class="text-center mb-0" style="color:rgba(255,255,255,.4);font-size:.875rem;">
+        Don't have an account?
+        <a href="{{ url_for('auth.register') }}" class="auth-link">Create one free</a>
+      </p>
+
+      <div class="mt-4 pt-4" style="border-top:1px solid rgba(255,255,255,.08);">
+        <p class="text-center mb-2" style="color:rgba(255,255,255,.25);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;">Demo credentials</p>
+        <div class="d-flex gap-2">
+          <div class="flex-fill" style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:10px 12px;">
+            <div style="color:rgba(255,255,255,.3);font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px;">Admin</div>
+            <div style="color:rgba(255,255,255,.6);font-size:.78rem;font-family:'JetBrains Mono',monospace;">admin@interview.com</div>
+            <div style="color:rgba(255,255,255,.4);font-size:.75rem;font-family:'JetBrains Mono',monospace;">admin123</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

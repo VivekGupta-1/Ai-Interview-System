@@ -1,0 +1,213 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard — InterviewAI Pro{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1 class="page-title">Admin Dashboard</h1>
+  <p class="page-subtitle">Platform overview, statistics, and recent activity.</p>
+</div>
+
+<!-- Stat cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-icon blue"><i class="bi bi-people-fill"></i></div>
+      <div class="stat-value" data-count="{{ total_users }}">{{ total_users }}</div>
+      <div class="stat-label">Total Candidates</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-icon green"><i class="bi bi-camera-video-fill"></i></div>
+      <div class="stat-value" data-count="{{ total_interviews }}">{{ total_interviews }}</div>
+      <div class="stat-label">Interviews Done</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-icon amber"><i class="bi bi-patch-question-fill"></i></div>
+      <div class="stat-value" data-count="{{ total_questions }}">{{ total_questions }}</div>
+      <div class="stat-label">Total Questions</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-icon purple"><i class="bi bi-graph-up-arrow"></i></div>
+      <div class="stat-value" data-count="{{ avg_score_val }}" data-suffix="%">{{ avg_score_val }}%</div>
+      <div class="stat-label">Avg Score</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+
+  <!-- Activity chart -->
+  <div class="col-lg-8">
+    <div class="card-pro h-100">
+      <div class="card-pro-header">
+        <h2 class="card-pro-title"><i class="bi bi-bar-chart-line me-2 text-primary"></i>Interviews (Last 7 Days)</h2>
+      </div>
+      <div class="card-pro-body">
+        <div class="chart-container"><canvas id="activityChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Score distribution -->
+  <div class="col-lg-4">
+    <div class="card-pro h-100">
+      <div class="card-pro-header">
+        <h2 class="card-pro-title"><i class="bi bi-pie-chart me-2 text-primary"></i>Score Ranges</h2>
+      </div>
+      <div class="card-pro-body">
+        {% set total_iv = score_ranges.values() | sum %}
+        {% for label, count in score_ranges.items() %}
+        <div class="mb-3">
+          <div class="d-flex justify-content-between mb-1" style="font-size:.8rem;">
+            <span class="fw-600">{{ label }}%</span>
+            <span style="color:var(--text-muted);">{{ count }}</span>
+          </div>
+          <div class="score-bar">
+            <div class="score-bar-fill {% if loop.index <= 2 %}high{% elif loop.index == 3 %}medium{% else %}low{% endif %}"
+                 style="width:{{ (count / total_iv * 100) | round if total_iv else 0 }}%"></div>
+          </div>
+        </div>
+        {% endfor %}
+        {% if not total_iv %}
+        <div class="empty-state" style="padding:24px 0;">
+          <div class="empty-icon" style="font-size:2rem;"><i class="bi bi-bar-chart"></i></div>
+          <div class="empty-desc">No data yet</div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+
+  <!-- Popular roles -->
+  <div class="col-lg-4">
+    <div class="card-pro h-100">
+      <div class="card-pro-header">
+        <h2 class="card-pro-title"><i class="bi bi-trophy me-2 text-primary"></i>Popular Roles</h2>
+      </div>
+      <div class="card-pro-body p-0">
+        {% if role_stats %}
+          {% set max_cnt = role_stats[0][1] %}
+          {% for role, cnt in role_stats %}
+          <div class="history-row px-4">
+            <div class="history-role-icon flex-shrink-0">
+              {% if 'Python' in role %}🐍{% elif 'Web' in role %}🌐{% elif 'Data' in role %}📊{% else %}💼{% endif %}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div style="font-size:.85rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ role }}</div>
+              <div class="score-bar mt-1">
+                <div class="score-bar-fill high" style="width:{{ (cnt / max_cnt * 100)|round }}%"></div>
+              </div>
+            </div>
+            <div style="font-size:.8rem;font-weight:700;color:var(--text-secondary);flex-shrink:0;">{{ cnt }}</div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="empty-state"><div class="empty-desc">No interviews yet</div></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent interviews -->
+  <div class="col-lg-8">
+    <div class="card-pro">
+      <div class="card-pro-header">
+        <h2 class="card-pro-title"><i class="bi bi-clock-history me-2 text-primary"></i>Recent Interviews</h2>
+        <a href="{{ url_for('admin.reports') }}" class="btn-outline-pro" style="padding:5px 12px;font-size:.78rem;">
+          View All <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+      {% if recent %}
+      <div class="table-responsive">
+        <table class="table-pro">
+          <thead>
+            <tr>
+              <th>Candidate</th>
+              <th>Role</th>
+              <th>Score</th>
+              <th>Date</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for iv in recent %}
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <div class="user-avatar" style="width:28px;height:28px;font-size:.7rem;">
+                    {{ iv.user.name[0]|upper if iv.user else '?' }}
+                  </div>
+                  <div>
+                    <div style="font-size:.85rem;font-weight:600;">{{ iv.user.name if iv.user else '—' }}</div>
+                    <div style="font-size:.72rem;color:var(--text-muted);">{{ iv.user.email if iv.user else '' }}</div>
+                  </div>
+                </div>
+              </td>
+              <td style="font-size:.82rem;">{{ iv.job_role }}</td>
+              <td>
+                <span class="score-pill {% if iv.percentage >= 70 %}high{% elif iv.percentage >= 50 %}medium{% else %}low{% endif %}">
+                  {{ iv.percentage }}%
+                </span>
+              </td>
+              <td style="font-size:.78rem;color:var(--text-muted);">{{ iv.completed_at | fmtdate }}</td>
+              <td>
+                <a href="{{ url_for('admin.report_detail', interview_id=iv.id) }}"
+                   class="btn-outline-pro" style="padding:4px 10px;font-size:.75rem;">
+                  View
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <div class="empty-state">
+          <div class="empty-icon"><i class="bi bi-camera-video"></i></div>
+          <div class="empty-desc">No interviews completed yet.</div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+fetch('/admin/api/stats')
+  .then(r => r.json())
+  .then(data => {
+    new Chart(document.getElementById('activityChart'), {
+      type: 'bar',
+      data: {
+        labels: data.labels,
+        datasets: [{
+          label: 'Interviews',
+          data: data.data,
+          backgroundColor: 'rgba(37,99,235,.8)',
+          borderRadius: 6,
+          borderSkipped: false,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 11 } }, grid: { color: '#f1f5f9' } },
+          x: { ticks: { font: { size: 11 } }, grid: { display: false } }
+        }
+      }
+    });
+  });
+</script>
+{% endblock %}
