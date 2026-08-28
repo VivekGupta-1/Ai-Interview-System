@@ -281,12 +281,9 @@ Final Score = Score × 10  [capped at 10]
 
 ## 👨‍💻 Author
 
-**[Your Name]**  
+**Vivek Kumar Gupta**  
 Full-Stack Developer | AI/ML Enthusiast
 
-- GitHub: [@your-username](https://github.com/your-username)
-- LinkedIn: [your-linkedin](https://linkedin.com/in/your-linkedin)
-- Email: your@email.com
 
 ---
 
